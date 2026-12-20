@@ -1,0 +1,1 @@
+{"description":"Painel do Jarvis — dashboard do João com senha: saldo, vídeos, leads, financeiro, aprovações e chat de ordens.","engines":{"node":">=18"},"main":"server.js","name":"painel-do-jarvis","scripts":{"start":"node server.js"},"version":"1.0.0"}
