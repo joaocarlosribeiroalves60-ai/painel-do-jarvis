@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Painel do Jarvis 👑</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --verde:#00a651; --verde-escuro:#007a3d; --preto:#111; --cinza:#666; --fundo:#f4f6f5; --card:#fff; --borda:#e3e8e5; --vermelho:#e02424; }
+  body { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--fundo); color: var(--preto); }
+  button { font-family: inherit; cursor: pointer; }
+  input, textarea { font-family: inherit; }
+
+  /* login */
+  #login { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 20px; background: linear-gradient(160deg,#0b3d24,#007a3d 60%,#00a651); }
+  .login-card { background:#fff; border-radius:20px; padding:32px 24px; width:100%; max-width:360px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,.35); }
+  .coroa { width:72px;height:72px;border-radius:50%;background:var(--verde);color:#fff;font-size:36px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px; }
+  .login-card h1 { font-size:22px; margin-bottom:4px; }
+  .login-card p { color:var(--cinza); font-size:14px; margin-bottom:20px; }
+  .login-card input { width:100%; padding:14px; border:1.5px solid var(--borda); border-radius:12px; font-size:16px; margin-bottom:12px; text-align:center; }
+  .btn { background:var(--verde); color:#fff; border:none; border-radius:12px; padding:14px 20px; font-size:16px; font-weight:700; width:100%; }
+  .btn:active { background:var(--verde-escuro); }
+  .btn-sec { background:#eef2f0; color:var(--preto); }
+  .erro { color:var(--vermelho); font-size:14px; min-height:20px; margin-top:10px; }
+
+  /* layout */
+  #app { display:none; min-height:100dvh; }
+  #sidebar { position:fixed; left:0; top:0; bottom:0; width:210px; background:#0e1f16; color:#fff; padding:20px 12px; display:flex; flex-direction:column; gap:4px; z-index:20; }
+  #sidebar .logo { display:flex; align-items:center; gap:10px; padding:4px 8px 18px; font-weight:800; font-size:17px; }
+  #sidebar .logo .coroa { width:40px;height:40px;font-size:20px;margin:0; }
+  .nav-item { display:flex; align-items:center; gap:10px; padding:12px; border-radius:12px; color:#cfe6d8; background:none; border:none; font-size:15px; font-weight:600; text-align:left; width:100%; position:relative; }
+  .nav-item.ativo { background:var(--verde); color:#fff; }
+  .badge { margin-left:auto; background:var(--vermelho); color:#fff; font-size:11px; font-weight:800; min-width:20px; height:20px; border-radius:10px; display:flex; align-items:center; justify-content:center; padding:0 6px; }
+  #sair { margin-top:auto; }
+  #conteudo { margin-left:210px; padding:22px; max-width:980px; }
+  #topbar { display:none; }
+  @media (max-width: 720px) {
+    #sidebar { transform:translateX(-100%); transition:transform .25s; width:240px; }
+    #sidebar.aberto { transform:none; box-shadow:0 0 60px rgba(0,0,0,.5); }
+    #conteudo { margin-left:0; padding:14px; padding-top:70px; }
+    #topbar { display:flex; position:fixed; top:0; left:0; right:0; height:56px; background:#0e1f16; color:#fff; align-items:center; gap:12px; padding:0 14px; z-index:15; font-weight:800; }
+    #topbar button { background:none;border:none;color:#fff;font-size:22px; }
+    #topbar .badge { margin-left:0; }
+  }
+  .aba { display:none; }
+  .aba.ativa { display:block; }
+  h2.titulo { font-size:22px; margin-bottom:14px; }
+  .card { background:var(--card); border:1px solid var(--borda); border-radius:16px; padding:18px; margin-bottom:14px; }
+  .card h3 { font-size:15px; margin-bottom:10px; }
+  .saldo-card { background:linear-gradient(135deg,#00b45a,#007a3d); color:#fff; border:none; }
+  .saldo-card .rotulo { font-size:13px; opacity:.85; display:flex; gap:8px; align-items:center; }
+  .saldo-card .valor { font-size:38px; font-weight:800; margin:6px 0 14px; }
+  .saldo-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .saldo-grid .mini { background:rgba(255,255,255,.16); border-radius:12px; padding:12px; }
+  .saldo-grid .mini b { font-size:19px; display:block; }
+  .saldo-grid .mini span { font-size:12px; opacity:.85; }
+  .olho { background:none;border:none;color:#fff;font-size:16px; }
+  .meta-barra { height:10px; background:#e6ece9; border-radius:6px; overflow:hidden; margin:8px 0 6px; }
+  .meta-barra div { height:100%; background:var(--verde); border-radius:6px; }
+  .linha { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid var(--borda); font-size:14px; }
+  .linha:last-child { border-bottom:none; }
+  .muted { color:var(--cinza); font-size:13px; }
+  .tag { font-size:11px; font-weight:700; padding:3px 9px; border-radius:20px; background:#e6f5ec; color:var(--verde-escuro); white-space:nowrap; }
+  .tag.espera { background:#fff4e0; color:#9a6a00; }
+  .tag.fim { background:#fde8e8; color:#b91c1c; }
+  .views-barra { height:8px; background:#e6ece9; border-radius:5px; overflow:hidden; margin-top:6px; }
+  .views-barra div { height:100%; background:var(--verde); }
+  .aprovacao { border:2px solid #ffd166; background:#fffdf4; }
+  .aprovacao details { margin:10px 0; }
+  .aprovacao summary { cursor:pointer; font-weight:700; font-size:14px; color:var(--verde-escuro); }
+  .item-texto { background:#fff; border:1px solid var(--borda); border-radius:12px; padding:12px; margin-top:8px; font-size:14px; }
+  .item-texto b { display:block; margin-bottom:4px; }
+  .acoes { display:flex; gap:10px; margin-top:12px; }
+  .acoes .btn { width:auto; flex:1; }
+  .btn-recusar { background:#fde8e8; color:#b91c1c; }
+  .campo { margin-bottom:12px; }
+  .campo label { display:block; font-size:13px; font-weight:700; margin-bottom:5px; }
+  .campo input { width:100%; padding:12px; border:1.5px solid var(--borda); border-radius:12px; font-size:15px; }
+  .copiar { background:#eef2f0; border:none; border-radius:8px; padding:6px 12px; font-weight:700; font-size:13px; }
+
+  /* chat */
+  #aba-conversar.ativa { display:flex; flex-direction:column; height:calc(100dvh - 44px); }
+  @media (max-width:720px){ #aba-conversar.ativa { height:calc(100dvh - 84px); } }
+  .chat-cab { display:flex; align-items:center; gap:12px; background:#0e1f16; color:#fff; border-radius:16px 16px 0 0; padding:14px 16px; }
+  .chat-cab .coroa { width:44px;height:44px;font-size:22px;margin:0; }
+  .online { color:#4ade80; font-size:12px; font-weight:700; }
+  #mensagens { flex:1; overflow-y:auto; background:#e9f2ec; padding:16px; display:flex; flex-direction:column; gap:10px; }
+  .balao { max-width:82%; padding:11px 14px; border-radius:16px; font-size:15px; line-height:1.45; white-space:pre-wrap; word-break:break-word; }
+  .balao.jarvis { background:#fff; align-self:flex-start; border-bottom-left-radius:4px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .balao.joao { background:var(--verde); color:#fff; align-self:flex-end; border-bottom-right-radius:4px; }
+  .balao .hora { display:block; font-size:10px; opacity:.6; margin-top:4px; text-align:right; }
+  .digitando { align-self:flex-start; background:#fff; border-radius:16px; padding:12px 16px; display:none; gap:4px; }
+  .digitando span { width:7px;height:7px;border-radius:50%;background:#999;animation:pulso 1.2s infinite; }
+  .digitando span:nth-child(2){animation-delay:.2s}.digitando span:nth-child(3){animation-delay:.4s}
+  @keyframes pulso { 0%,100%{opacity:.3} 50%{opacity:1} }
+  .chat-envio { display:flex; gap:10px; background:#fff; padding:12px; border-radius:0 0 16px 16px; border-top:1px solid var(--borda); }
+  .chat-envio textarea { flex:1; border:1.5px solid var(--borda); border-radius:14px; padding:12px; font-size:15px; resize:none; height:48px; }
+  .chat-envio button { background:var(--verde); color:#fff; border:none; border-radius:14px; width:52px; font-size:20px; }
+  .atualizado { text-align:center; color:var(--cinza); font-size:12px; margin:6px 0 16px; }
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="login-card">
+    <div class="coroa">👑</div>
+    <h1>Painel do Jarvis</h1>
+    <p id="login-sub">Digite tua senha pra entrar</p>
+    <input id="senha" type="password" placeholder="Senha" autocomplete="current-password">
+    <input id="senha2" type="password" placeholder="Repete a senha" style="display:none" autocomplete="new-password">
+    <button class="btn" id="btn-login">Entrar</button>
+    <div class="erro" id="login-erro"></div>
+  </div>
+</div>
+
+<div id="app">
+  <div id="topbar"><button id="btn-menu">☰</button><span>👑 Painel do Jarvis</span><span class="badge" id="badge-total" style="display:none"></span></div>
+  <nav id="sidebar">
+    <div class="logo"><div class="coroa">👑</div> Painel do Jarvis</div>
+    <button class="nav-item ativo" data-aba="inicio">🏠 Início</button>
+    <button class="nav-item" data-aba="videos">🎬 Vídeos</button>
+    <button class="nav-item" data-aba="leads">🎯 Leads</button>
+    <button class="nav-item" data-aba="financeiro">💰 Financeiro</button>
+    <button class="nav-item" data-aba="conversar">💬 Conversar</button>
+    <button class="nav-item" id="sair">🚪 Sair</button>
+  </nav>
+
+  <main id="conteudo">
+    <section class="aba ativa" id="aba-inicio"></section>
+    <section class="aba" id="aba-videos"></section>
+    <section class="aba" id="aba-leads"></section>
+    <section class="aba" id="aba-financeiro"></section>
+    <section class="aba" id="aba-conversar">
+      <div class="chat-cab"><div class="coroa">👑</div><div><b>Jarvis</b><div class="online">● online — manda a ordem</div></div></div>
+      <div id="mensagens"></div>
+      <div class="digitando" id="digitando"><span></span><span></span><span></span></div>
+      <div class="chat-envio">
+        <textarea id="ordem" placeholder="Ex.: gera um site pro Gordinho e manda pra ele"></textarea>
+        <button id="btn-enviar" title="Enviar">➤</button>
+      </div>
+    </section>
+    <div class="atualizado" id="atualizado"></div>
+  </main>
+</div>
+
+<script>
+let dados = null, abaAtual = 'inicio', saldoVisivel = true, criandoSenha = false;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const moeda = v => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
+const num = v => v == null ? '—' : Number(v).toLocaleString('pt-BR');
+
+async function api(rota, opcoes) {
+  const r = await fetch(rota, Object.assign({ headers: { 'Content-Type': 'application/json' } }, opcoes || {}));
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.erro || ('erro ' + r.status));
+  return j;
+}
+
+async function iniciar() {
+  const est = await api('/api/estado-login');
+  if (est.logado) return entrar();
+  if (est.precisaCriarSenha) {
+    criandoSenha = true;
+    $('#login-sub').textContent = 'Primeiro acesso: cria tua senha do painel';
+    $('#senha2').style.display = 'block';
+    $('#btn-login').textContent = 'Criar senha e entrar';
+  }
+}
+$('#btn-login').onclick = async () => {
+  $('#login-erro').textContent = '';
+  try {
+    if (criandoSenha) {
+      if ($('#senha').value !== $('#senha2').value) throw new Error('as senhas não batem');
+      await api('/api/setup', { method: 'POST', body: JSON.stringify({ senha: $('#senha').value }) });
+    } else {
+      await api('/api/login', { method: 'POST', body: JSON.stringify({ senha: $('#senha').value }) });
+    }
+    entrar();
+  } catch (e) { $('#login-erro').textContent = e.message; }
+};
+$('#senha').addEventListener('keydown', e => { if (e.key === 'Enter') $('#btn-login').click(); });
+
+async function entrar() {
+  $('#login').style.display = 'none';
+  $('#app').style.display = 'block';
+  await carregar();
+  setInterval(carregar, 10 * 60 * 1000); // atualiza a cada 10 min
+}
+async function carregar() {
+  try {
+    dados = await api('/api/painel');
+    render();
+  } catch (e) { if (/não logado/.test(e.message)) location.reload(); }
+}
+
+document.querySelectorAll('.nav-item[data-aba]').forEach(b => b.onclick = () => trocarAba(b.dataset.aba));
+$('#btn-menu').onclick = () => $('#sidebar').classList.toggle('aberto');
+$('#sair').onclick = async () => { await api('/api/logout', { method: 'POST' }); location.reload(); };
+
+async function trocarAba(aba) {
+  abaAtual = aba;
+  document.querySelectorAll('.nav-item[data-aba]').forEach(b => b.classList.toggle('ativo', b.dataset.aba === aba));
+  document.querySelectorAll('.aba').forEach(s => s.classList.toggle('ativa', s.id === 'aba-' + aba));
+  $('#sidebar').classList.remove('aberto');
+  if (aba === 'conversar') rolarChat();
+  try { const r = await api('/api/aba-vista', { method: 'POST', body: JSON.stringify({ aba }) }); if (dados) { dados.badges = r.badges; renderBadges(); } } catch {}
+}
+
+function renderBadges() {
+  let total = 0;
+  document.querySelectorAll('.nav-item[data-aba]').forEach(b => {
+    const n = (dados.badges || {})[b.dataset.aba] || 0;
+    total += n;
+    let badge = b.querySelector('.badge');
+    if (n > 0) { if (!badge) { badge = document.createElement('span'); badge.className = 'badge'; b.appendChild(badge); } badge.textContent = n; }
+    else if (badge) badge.remove();
+  });
+  const bt = $('#badge-total');
+  bt.style.display = total ? 'flex' : 'none';
+  bt.textContent = total;
+}
+
+function render() {
+  if (!dados) return;
+  renderBadges();
+  const f = dados.financeiro || {};
+  const leads = dados.leads || [];
+  const emConversa = leads.filter(l => l.etapa === 'conversa').length;
+  const aguardando = leads.filter(l => l.etapa === 'aguardando').length;
+  const viewsTotal = (dados.videos || []).reduce((s, v) => s + (v.views || 0), 0);
+  const metaPct = Math.min(100, Math.round(100 * (f.saldo || 0) / ((f.meta || {}).valor || 200)));
+
+  // INÍCIO
+  let html = '<h2 class="titulo">Eai, João 👑</h2>';
+  html += `<div class="card saldo-card">
+    <div class="rotulo">Saldo disponível <button class="olho" id="olho">${saldoVisivel ? '👁️' : '🙈'}</button></div>
+    <div class="valor">${saldoVisivel ? moeda(f.saldo) : 'R$ ••••'}</div>
+    <div class="saldo-grid">
+      <div class="mini"><span>Vendas hoje</span><b>${saldoVisivel ? moeda(f.vendasHoje) : 'R$ ••••'}</b></div>
+      <div class="mini"><span>Views dos vídeos</span><b>${num(viewsTotal)}</b></div>
+      <div class="mini"><span>Leads em conversa</span><b>${emConversa}</b></div>
+      <div class="mini"><span>Aguardando resposta</span><b>${aguardando}</b></div>
+    </div></div>`;
+  html += `<div class="card"><h3>🎯 Meta: ${moeda((f.meta || {}).valor)} até ${esc((f.meta || {}).prazo)}</h3>
+    <div class="muted">${esc((f.meta || {}).descricao)}</div>
+    <div class="meta-barra"><div style="width:${metaPct}%"></div></div>
+    <div class="muted">${moeda(f.saldo)} de ${moeda((f.meta || {}).valor)} (${metaPct}%)</div></div>`;
+
+  const pendentes = (dados.aprovacoes || []).filter(a => a.status === 'pendente');
+  html += '<div class="card"><h3>✅ Aprovações esperando teu ok (' + pendentes.length + ')</h3>';
+  if (!pendentes.length) html += '<div class="muted">Nada esperando. Quando eu montar algo pra mandar pra lead ou postar, aparece aqui.</div>';
+  for (const a of pendentes) {
+    html += `<div class="card aprovacao"><b>${esc(a.titulo)}</b><div class="muted" style="margin-top:4px">${esc(a.descricao)}</div>`;
+    if (a.itens && a.itens.length) {
+      html += `<details><summary>Ver os ${a.itens.length} textos exatos</summary>` +
+        a.itens.map(i => `<div class="item-texto"><b>${esc(i.nome)}</b>${esc(i.texto)}</div>`).join('') + '</details>';
+    }
+    html += `<div class="acoes"><button class="btn" onclick="decidir('${a.id}','aprovado')">✅ Aprovar</button>
+      <button class="btn btn-recusar" onclick="decidir('${a.id}','recusado')">Segura</button></div></div>`;
+  }
+  const decididas = (dados.aprovacoes || []).filter(a => a.status !== 'pendente');
+  for (const a of decididas) html += `<div class="linha"><span>${esc(a.titulo)}</span><span class="tag ${a.status === 'aprovado' ? '' : 'fim'}">${a.status === 'aprovado' ? 'aprovado — Jarvis executando' : 'recusado'}</span></div>`;
+  html += '</div>';
+
+  html += '<div class="card"><h3>⚙️ O que tá rodando pra ti</h3>' +
+    (dados.rodando || []).map(r => `<div class="linha"><span><b>${esc(r.nome)}</b><br><span class="muted">${esc(r.detalhe)}</span></span><span class="tag ${r.status === 'ativo' ? '' : 'espera'}">${esc(r.status)}</span></div>`).join('') + '</div>';
+  $('#aba-inicio').innerHTML = html;
+  const olho = $('#olho'); if (olho) olho.onclick = () => { saldoVisivel = !saldoVisivel; render(); };
+
+  // VÍDEOS
+  const maxViews = Math.max(1, ...(dados.videos || []).map(v => v.views || 0));
+  $('#aba-videos').innerHTML = '<h2 class="titulo">🎬 Vídeos</h2><div class="card"><h3>Postados</h3>' +
+    (dados.videos || []).map(v => `<div class="linha" style="flex-direction:column;align-items:stretch">
+      <div style="display:flex;justify-content:space-between;gap:10px"><b>${esc(v.titulo)}</b><span class="tag">${num(v.views)} views</span></div>
+      <span class="muted">${esc(v.plataforma)} · ${esc(v.data)} · ❤️ ${num(v.likes)} · 💬 ${num(v.comentarios)}${v.obs ? ' · ' + esc(v.obs) : ''}</span>
+      <div class="views-barra"><div style="width:${Math.round(100 * (v.views || 0) / maxViews)}%"></div></div></div>`).join('') +
+    '</div><div class="card"><h3>Na fila</h3>' +
+    (dados.filaVideos || []).map(t => `<div class="linha"><span>${esc(t)}</span></div>`).join('') + '</div>';
+
+  // LEADS
+  const grupo = (titulo, etapa, classe) => {
+    const lista = leads.filter(l => l.etapa === etapa);
+    if (!lista.length) return '';
+    return `<div class="card"><h3>${titulo} (${lista.length})</h3>` + lista.map(l =>
+      `<div class="linha"><span><b>${esc(l.nome)}</b> <span class="muted">${esc(l.handle)}${l.cidade ? ' · ' + esc(l.cidade) : ''}</span><br><span class="muted">${esc(l.detalhe)}</span></span><span class="tag ${classe}">${etapa === 'conversa' ? 'respondeu' : etapa === 'aguardando' ? 'sem resposta ainda' : 'encerrado'}</span></div>`).join('') + '</div>';
+  };
+  $('#aba-leads').innerHTML = '<h2 class="titulo">🎯 Leads</h2>' +
+    grupo('💬 Em conversa — responderam', 'conversa', '') +
+    grupo('⏳ Aguardando resposta', 'aguardando', 'espera') +
+    grupo('🚫 Encerrados', 'encerrado', 'fim');
+
+  // FINANCEIRO
+  const pix = f.pix || {};
+  $('#aba-financeiro').innerHTML = `<h2 class="titulo">💰 Financeiro</h2>
+    <div class="card saldo-card"><div class="rotulo">Saldo disponível</div><div class="valor">${moeda(f.saldo)}</div>
+      <div class="saldo-grid"><div class="mini"><span>Vendas hoje</span><b>${moeda(f.vendasHoje)}</b></div>
+      <div class="mini"><span>Meta até ${esc((f.meta || {}).prazo)}</span><b>${moeda((f.meta || {}).valor)}</b></div></div></div>
+    <div class="card"><h3>🔑 Teu Pix (pra cliente pagar)</h3>
+      <div class="muted" style="margin-bottom:12px">Fica salvo atrás da tua senha. Quando um cliente for pagar, eu monto a mensagem com esses dados e deixo esperando tua aprovação — nunca mando sem teu ok.</div>
+      <div class="campo"><label>Chave Pix</label><input id="pix-chave" value="${esc(pix.chave)}" placeholder="CPF, celular, e-mail ou aleatória"></div>
+      <div class="campo"><label>Nome</label><input id="pix-nome" value="${esc(pix.nome)}" placeholder="Nome que aparece no Pix"></div>
+      <div class="campo"><label>Banco</label><input id="pix-banco" value="${esc(pix.banco)}" placeholder="Ex.: Nubank, Inter, Caixa"></div>
+      <button class="btn" id="btn-pix">Salvar Pix</button>
+      ${pix.chave ? `<div class="linha" style="margin-top:12px"><span>${esc(pix.chave)}</span><button class="copiar" onclick="navigator.clipboard.writeText('${esc(pix.chave)}');this.textContent='copiado!'">copiar chave</button></div>` : ''}
+    </div>
+    <div class="card"><h3>🧾 Registrar venda / saída</h3>
+      <div class="campo"><label>Descrição</label><input id="fin-desc" placeholder="Ex.: site vendido pro Gordinho"></div>
+      <div class="campo"><label>Valor (negativo = saída)</label><input id="fin-valor" type="number" step="0.01" placeholder="100,00"></div>
+      <button class="btn" id="btn-fin">Registrar</button></div>
+    <div class="card"><h3>Extrato</h3>${(f.extrato || []).map(e =>
+      `<div class="linha"><span><b>${esc(e.descricao)}</b><br><span class="muted">${esc(e.data)} · ${esc(e.tipo)}</span></span><b style="color:${e.valor >= 0 ? 'var(--verde-escuro)' : 'var(--vermelho)'}">${e.valor >= 0 ? '+' : ''}${moeda(e.valor)}</b></div>`).join('') || '<div class="muted">Nada ainda.</div>'}</div>
+    <div class="card"><h3>🛒 Produtos à venda</h3>${(f.produtos || []).map(p =>
+      `<div class="linha"><span><b>${esc(p.nome)}</b><br><span class="muted">${esc(p.status)}</span></span><span class="tag">${esc(p.preco)}</span></div>`).join('')}</div>`;
+  $('#btn-pix').onclick = async () => {
+    await api('/api/pix', { method: 'POST', body: JSON.stringify({ chave: $('#pix-chave').value, nome: $('#pix-nome').value, banco: $('#pix-banco').value }) });
+    $('#btn-pix').textContent = '✅ Pix salvo'; carregar();
+  };
+  $('#btn-fin').onclick = async () => {
+    await api('/api/financeiro', { method: 'POST', body: JSON.stringify({ descricao: $('#fin-desc').value, valor: Number($('#fin-valor').value) }) });
+    carregar();
+  };
+
+  // CHAT
+  $('#mensagens').innerHTML = (dados.mensagens || []).map(m =>
+    `<div class="balao ${m.de === 'joao' ? 'joao' : 'jarvis'}">${esc(m.texto)}<span class="hora">${new Date(m.ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span></div>`).join('');
+  if (abaAtual === 'conversar') rolarChat();
+  $('#atualizado').textContent = 'Atualizado em ' + new Date(dados.atualizadoEm || Date.now()).toLocaleString('pt-BR') + ' · atualiza sozinho a cada 10 min';
+}
+function rolarChat() { const m = $('#mensagens'); m.scrollTop = m.scrollHeight; }
+
+async function decidir(id, decisao) {
+  if (!confirm(decisao === 'aprovado' ? 'Aprovar e mandar o Jarvis executar?' : 'Segurar essa aprovação?')) return;
+  await api('/api/aprovar', { method: 'POST', body: JSON.stringify({ id, decisao }) });
+  await carregar();
+}
+$('#btn-enviar').onclick = enviarOrdem;
+$('#ordem').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviarOrdem(); } });
+async function enviarOrdem() {
+  const texto = $('#ordem').value.trim();
+  if (!texto) return;
+  $('#ordem').value = '';
+  $('#digitando').style.display = 'flex';
+  try {
+    await api('/api/ordem', { method: 'POST', body: JSON.stringify({ texto }) });
+    await carregar();
+  } finally { $('#digitando').style.display = 'none'; rolarChat(); }
+}
+iniciar();
+</script>
+</body>
+</html>
